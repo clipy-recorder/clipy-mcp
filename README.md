@@ -4,7 +4,7 @@
 [![license: MIT](https://img.shields.io/npm/l/%40clipy%2Fmcp)](https://github.com/clipy-recorder/clipy-mcp/blob/main/LICENSE)
 [![node >= 18](https://img.shields.io/node/v/%40clipy%2Fmcp)](https://www.npmjs.com/package/@clipy/mcp)
 
-The official MCP server for [Clipy](https://clipy.online), the AI-native screen recorder.
+The official screen recording MCP server for [Clipy](https://clipy.online), the AI-native screen recorder.
 Record your screen and talk, the way you would show a colleague, and Claude Code, Codex,
 Cursor, ChatGPT, Claude or any other AI agent watches it: the transcript, AI summary, key
 moments and where you clicked, from the same share link a person watches with no signup.
@@ -224,8 +224,9 @@ Read tools accept a recording's **public id** (the slug in its share URL) or the
 `https://clipy.online/video/<id>` URL.
 
 > **Who records what.** These MCP tools record the browser (a headless Chromium page Clipy owns).
-> The Clipy CLI records Mac windows, displays and the iOS Simulator (`--source mac-screen`) and Linux
-> screens (`--source screen`, including a private virtual display), and the Clipy Mac and Windows apps
+> The Clipy CLI records Mac and Windows windows and displays through the Clipy desktop app
+> (`--source mac-screen`, which also covers the iOS Simulator on a Mac) and Linux screens
+> (`--source screen`, including a private virtual display), and the Clipy Mac and Windows apps
 > record everything else, including the real logged-in browser.
 
 ### Using `record`
