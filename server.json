@@ -20,13 +20,13 @@
       "sizes": ["1024x1024"]
     }
   ],
-  "version": "0.22.0",
+  "version": "0.22.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@clipy/mcp",
-      "version": "0.22.0",
+      "version": "0.22.1",
       "transport": {
         "type": "stdio"
       },
