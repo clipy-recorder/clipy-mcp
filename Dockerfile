@@ -1,14 +1,16 @@
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json tsconfig.json ./
+RUN corepack enable
+COPY package.json pnpm-lock.yaml tsconfig.json ./
 COPY src ./src
-RUN npm ci --include=dev && npm run build
+RUN pnpm install --frozen-lockfile && pnpm run build
 
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN corepack enable
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --prod --frozen-lockfile && pnpm store prune
 COPY --from=build /app/dist ./dist
 # Stdio MCP server. Requires CLIPY_API_KEY at runtime for tool calls;
 # starts and answers introspection without it.
