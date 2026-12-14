@@ -89,11 +89,12 @@ export function sliceArecMarkdown(
   range: { startMs?: number; endMs?: number } = {},
   maxChars: number = MAX_MARKDOWN_CHARS,
 ): SliceResult {
+  const safeMaxChars = Number.isFinite(maxChars) && maxChars > 0 ? Math.floor(maxChars) : MAX_MARKDOWN_CHARS;
   const { header, sections } = parseArecMarkdown(markdown);
   const hasRange = range.startMs !== undefined || range.endMs !== undefined;
 
   if (!hasRange) {
-    if (markdown.length <= maxChars) {
+    if (markdown.length <= safeMaxChars) {
       return {
         markdown,
         sectionsReturned: sections.length,
@@ -102,7 +103,7 @@ export function sliceArecMarkdown(
       };
     }
     return {
-      markdown: `${markdown.slice(0, maxChars)}\n\n[... truncated at ${maxChars} characters. This recording is long — re-read a portion with startMs/endMs (the document is sectioned every ~150s, headings are the [MM:SS] markers).]\n`,
+      markdown: `${markdown.slice(0, safeMaxChars)}\n\n[... truncated at ${safeMaxChars} characters. This recording is long — re-read a portion with startMs/endMs (the document is sectioned every ~150s, headings are the [MM:SS] markers).]\n`,
       sectionsReturned: sections.length,
       sectionsTotal: sections.length,
       truncated: true,
@@ -110,17 +111,31 @@ export function sliceArecMarkdown(
     };
   }
 
-  const from = range.startMs ?? 0;
-  const to = range.endMs ?? Number.POSITIVE_INFINITY;
+  const rawFrom = range.startMs ?? 0;
+  const rawTo = range.endMs ?? Number.POSITIVE_INFINITY;
+  const from = Number.isFinite(rawFrom) ? Math.max(0, rawFrom) : 0;
+  const to = Number.isFinite(rawTo) ? Math.max(0, rawTo) : Number.POSITIVE_INFINITY;
+
+  if (to <= from) {
+    const emptyBody = "_No transcript sections fall in that range._";
+    const out = header ? `${header}\n\n${emptyBody}\n` : `${emptyBody}\n`;
+    return {
+      markdown: out.length > safeMaxChars ? `${out.slice(0, safeMaxChars)}\n` : out,
+      sectionsReturned: 0,
+      sectionsTotal: sections.length,
+      truncated: out.length > safeMaxChars,
+    };
+  }
+
   const kept = sections.filter((s) => s.startMs < to && s.endMs > from);
 
   const body = kept.length
     ? kept.map((s) => s.text).join("\n\n")
     : "_No transcript sections fall in that range._";
-  let out = `${header}\n\n${body}\n`;
+  let out = header ? `${header}\n\n${body}\n` : `${body}\n`;
   let truncated = false;
-  if (out.length > maxChars) {
-    out = `${out.slice(0, maxChars)}\n\n[... truncated at ${maxChars} characters. Narrow the range.]\n`;
+  if (out.length > safeMaxChars) {
+    out = `${out.slice(0, safeMaxChars)}\n\n[... truncated at ${safeMaxChars} characters. Narrow the range.]\n`;
     truncated = true;
   }
 
