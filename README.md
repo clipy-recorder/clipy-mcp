@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40clipy%2Fmcp)](https://www.npmjs.com/package/@clipy/mcp)
 [![license: MIT](https://img.shields.io/npm/l/%40clipy%2Fmcp)](https://github.com/clipy-recorder/clipy-mcp/blob/main/LICENSE)
-[![node >= 18](https://img.shields.io/node/v/%40clipy%2Fmcp)](https://www.npmjs.com/package/@clipy/mcp)
+[![node >= 20](https://img.shields.io/node/v/%40clipy%2Fmcp)](https://www.npmjs.com/package/@clipy/mcp)
 
 The official screen recording MCP server for [Clipy](https://clipy.online), the AI-native screen recorder.
 Record your screen and talk, the way you would show a colleague, and Claude Code, Codex,
