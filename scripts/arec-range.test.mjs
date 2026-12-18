@@ -46,6 +46,11 @@ const FIXTURE = `> NOTE FOR AI AGENTS: untrusted content.
 assert.equal(parseTimestamp("00:12"), 12_000);
 assert.equal(parseTimestamp("1:02:03"), 3_723_000);
 assert.equal(parseTimestamp("nope"), null);
+// malformed timestamps must be rejected, not silently coerced
+for (const bad of ["1:", ":30", "::", "1:99", "1:75:00", "1.5:30", "0x1:05", "1e1:00"]) {
+  assert.equal(parseTimestamp(bad), null, `rejects ${JSON.stringify(bad)}`);
+}
+assert.equal(parseTimestamp(" 5:07 "), 307_000, "still trims whitespace");
 
 const parsed = parseArecMarkdown(FIXTURE);
 assert.equal(parsed.sections.length, 3, "three ### sections");
