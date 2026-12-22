@@ -39,6 +39,12 @@ export async function waitForAgentMetadata<T>(
   fetchMetadata: (signal: AbortSignal) => Promise<T>,
   options: AgentMetadataWaitOptions
 ): Promise<AgentMetadataWaitResult<T>> {
+  if (!Number.isFinite(options.timeoutMs) || options.timeoutMs < 0) {
+    throw new RangeError('timeoutMs must be a non-negative finite number');
+  }
+  if (!Number.isFinite(options.pollIntervalMs) || options.pollIntervalMs < 0) {
+    throw new RangeError('pollIntervalMs must be a non-negative finite number');
+  }
   const startedAt = options.now();
   const initial = await fetchBeforeDeadline(fetchMetadata, options.timeoutMs);
   if (!initial) throw new Error('Agent metadata request exceeded the wait timeout');
