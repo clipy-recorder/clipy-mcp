@@ -55,7 +55,6 @@ assert.equal(slowResult.timedOut, true);
 assert.equal(slowCalls, 2);
 assert.equal(slowResult.metadata.recording.agentReadiness, "preparing");
 assert.ok(Date.now() - slowStartedAt < 250);
-console.log("MCP agent readiness wait tests passed");
 
 for (const invalid of [
   { timeoutMs: Number.NaN },
@@ -73,3 +72,4 @@ for (const invalid of [
     RangeError,
   );
 }
+console.log("MCP agent readiness wait tests passed");
