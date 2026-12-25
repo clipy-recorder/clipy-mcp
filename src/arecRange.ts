@@ -31,9 +31,12 @@ const HEADING = /^###\s+(\d{1,2}:\d{2}(?::\d{2})?)\s*$/;
 export function parseTimestamp(value: string): number | null {
   const parts = value.trim().split(":");
   if (parts.length < 2 || parts.length > 3) return null;
+  // Digits only: rejects "", "1.5", "0x1", "1e1" which Number() would accept.
+  if (!parts.every((p) => /^\d+$/.test(p))) return null;
   const nums = parts.map((p) => Number(p));
-  if (nums.some((n) => !Number.isFinite(n) || n < 0)) return null;
   const [h, m, s] = parts.length === 3 ? nums : [0, nums[0], nums[1]];
+  // Seconds must be < 60, and minutes too when an hours part is present.
+  if (s >= 60 || (parts.length === 3 && m >= 60)) return null;
   return (h * 3600 + m * 60 + s) * 1000;
 }
 
