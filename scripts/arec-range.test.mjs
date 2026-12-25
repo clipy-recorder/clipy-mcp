@@ -96,8 +96,23 @@ assert.equal(full.truncated, false);
 
 const capped = sliceArecMarkdown(FIXTURE, {}, 100);
 assert.equal(capped.truncated, true);
+assert.equal(capped.sectionsReturned, 0, "the cap falls inside the header");
+assert.equal(capped.sectionsTotal, 3);
 assert.ok(capped.markdown.includes("truncated at 100 characters"));
 assert.ok(capped.markdown.includes("startMs/endMs"), "truncation hints at ranged reads");
+
+// A partial hour timestamp can look like a complete MM:SS heading.
+const long = "# T\n\n### 00:00\nfirst\n\n### 1:02:03\nsecond\n\n### 1:05:00\nthird";
+const second = long.indexOf("### 1:02:03");
+for (const range of [{}, { startMs: 0, endMs: 3_900_000 }]) {
+  const partial = sliceArecMarkdown(long, range, second + "### 1:02".length);
+  assert.equal(partial.truncated, true);
+  assert.equal(partial.sectionsReturned, 1, "ignore an incomplete heading");
+  assert.equal(partial.sectionsTotal, 3);
+
+  const complete = sliceArecMarkdown(long, range, second + "### 1:02:03".length);
+  assert.equal(complete.sectionsReturned, 2, "count a complete heading even when its body is cut");
+}
 
 // A document with no sections at all still returns its header.
 const noSections = sliceArecMarkdown("# Title\n\n## Metadata\n\n- Source: local\n", {

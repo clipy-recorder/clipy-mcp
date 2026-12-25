@@ -3457,7 +3457,7 @@ server.tool(
             text:
               sliced.markdown +
               (sliced.sectionsTotal > sliced.sectionsReturned
-                ? `\n\n[Showing ${sliced.sectionsReturned} of ${sliced.sectionsTotal} transcript sections for the requested range.]\n`
+                ? `\n\n[Showing ${sliced.sectionsReturned} of ${sliced.sectionsTotal} transcript sections${startMs !== undefined || endMs !== undefined ? " for the requested range" : ""}.]\n`
                 : ""),
           },
         ],
