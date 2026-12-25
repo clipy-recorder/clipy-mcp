@@ -4,6 +4,8 @@
 [![license: MIT](https://img.shields.io/npm/l/%40clipy%2Fmcp)](https://github.com/clipy-recorder/clipy-mcp/blob/main/LICENSE)
 [![node >= 18](https://img.shields.io/node/v/%40clipy%2Fmcp)](https://www.npmjs.com/package/@clipy/mcp)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-clipy-recorder-clipy-mcp-52792354/badge.svg)](https://www.tensorblock.co/mcp/servers/github-clipy-recorder-clipy-mcp-52792354)
+
 The official screen recording MCP server for [Clipy](https://clipy.online), the AI-native screen recorder.
 Record your screen and talk, the way you would show a colleague, and Claude Code, Codex,
 Cursor, ChatGPT, Claude or any other AI agent watches it: the transcript, AI summary, key
