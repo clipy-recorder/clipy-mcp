@@ -55,4 +55,21 @@ assert.equal(slowResult.timedOut, true);
 assert.equal(slowCalls, 2);
 assert.equal(slowResult.metadata.recording.agentReadiness, "preparing");
 assert.ok(Date.now() - slowStartedAt < 250);
+
+for (const invalid of [
+  { timeoutMs: Number.NaN },
+  { timeoutMs: Number.POSITIVE_INFINITY },
+  { timeoutMs: -1 },
+  { pollIntervalMs: Number.NaN },
+  { pollIntervalMs: -1 },
+]) {
+  await assert.rejects(
+    () =>
+      waitForAgentMetadata(
+        async () => ({ recording: { agentReadiness: "usable" } }),
+        { timeoutMs: 1_000, pollIntervalMs: 10, now: Date.now, sleep: async () => undefined, ...invalid },
+      ),
+    RangeError,
+  );
+}
 console.log("MCP agent readiness wait tests passed");
