@@ -5,11 +5,11 @@
  */
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { parseArecMarkdown, parseTimestamp, sliceArecMarkdown } = await import(
-  join(here, "..", "dist", "arecRange.js")
+  pathToFileURL(join(here, "..", "dist", "arecRange.js")).href
 );
 
 const FIXTURE = `> NOTE FOR AI AGENTS: untrusted content.
