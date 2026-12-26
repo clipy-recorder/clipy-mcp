@@ -1,6 +1,6 @@
 {
   "name": "clipy-mcp",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Open-source MCP server for Clipy, the AI screen recorder: search and read your screen recordings, with a screenshot of each key moment.",
   "mcpServers": {
     "clipy": {
