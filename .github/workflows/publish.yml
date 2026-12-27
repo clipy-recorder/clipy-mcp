@@ -27,6 +27,7 @@ jobs:
           # and npm sends that instead of using OIDC.
       - run: npm ci
       - run: npm run build
+      - run: npm test
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@11
       - run: |
