@@ -61,12 +61,12 @@ export function compactBrowserDiagnostics(
   // Page changes and clicks frame the failures: what the user did right
   // before the request failed is usually the repro step.
   const navigation = events.filter((event) => event.kind === "navigation" || event.kind === "action");
-  const selected = [...failures, ...navigation]
-    .filter((event, index, candidates) => candidates.indexOf(event) === index);
-  const bounded = selected
-    .sort((left, right) => numberField(left.time_ms) - numberField(right.time_ms))
-    .slice(-limit)
-    .map(withoutHeaders);
+    const byTime = (a: JsonObject, b: JsonObject) => numberField(a.time_ms) - numberField(b.time_ms);
+  // Failures are the evidence, so context only fills the space they leave.
+  const keptFailures = failures.sort(byTime).slice(-limit);
+  const room = limit - keptFailures.length;
+  const context = room > 0 ? navigation.sort(byTime).slice(-room) : [];
+  const bounded = [...keptFailures, ...context].sort(byTime).map(withoutHeaders);
 
   return {
     recordingId: stringField(root.recordingId),
