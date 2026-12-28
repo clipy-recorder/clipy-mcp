@@ -9,5 +9,6 @@ Issues and PRs welcome.
   tools (`record`, the session tools, `replace_transcript`) must require the key's
   `ingest` scope, which the server enforces — a `recordings:read`-only key can never
   create, modify, or delete recordings.
+  `get_edit_transcript` and `edit_recording` require the `recordings:write` scope.
 - One tool = one clear job; descriptions are written for the agent reading
   them, not for humans.
