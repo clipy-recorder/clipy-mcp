@@ -89,6 +89,18 @@ const empty = sliceArecMarkdown("# T\n\n### 05:00\n\n[05:00] tail.\n", {
 assert.equal(empty.sectionsReturned, 0);
 assert.ok(empty.markdown.includes("No transcript sections"));
 
+// Negative startMs clamps to 0 instead of hiding early sections.
+const clampedStart = sliceArecMarkdown(FIXTURE, { startMs: -5000, endMs: 120_000 });
+assert.ok(clampedStart.sectionsReturned >= 1, "negative startMs should clamp to 0");
+
+// Inverted or empty range (endMs <= startMs) returns 0 sections cleanly.
+const inverted = sliceArecMarkdown(FIXTURE, { startMs: 120_000, endMs: 60_000 });
+assert.equal(inverted.sectionsReturned, 0, "inverted range should return 0 sections");
+assert.ok(
+  inverted.markdown.includes("No transcript sections fall in that range"),
+  "inverted range should include fallback message",
+);
+
 // --- unranged reads --------------------------------------------------------
 const full = sliceArecMarkdown(FIXTURE);
 assert.equal(full.markdown, FIXTURE, "no range → the document verbatim");
