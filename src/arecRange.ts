@@ -70,7 +70,7 @@ export function parseArecMarkdown(markdown: string): ParsedArec {
 
 export interface SliceResult {
   markdown: string;
-  /** Sections returned / total sections in the document. */
+  /** Sections whose complete timestamp heading is visible, even if the body is cut. */
   sectionsReturned: number;
   sectionsTotal: number;
   truncated: boolean;
@@ -79,6 +79,20 @@ export interface SliceResult {
 
 /** Default ceiling on a full (unranged) read, in characters. */
 export const MAX_MARKDOWN_CHARS = 60_000;
+
+// Match original lines so a cut H:MM:SS heading cannot masquerade as MM:SS.
+function countVisibleSections(markdown: string, maxChars: number): number {
+  let count = 0;
+  let start = 0;
+  while (start < maxChars && start < markdown.length) {
+    const newline = markdown.indexOf("\n", start);
+    const line = markdown.slice(start, newline === -1 ? markdown.length : newline);
+    if (HEADING.test(line) && start + line.trimEnd().length <= maxChars) count++;
+    if (newline === -1) break;
+    start = newline + 1;
+  }
+  return count;
+}
 
 /**
  * Returns the header block plus every section overlapping [startMs, endMs).
@@ -103,7 +117,7 @@ export function sliceArecMarkdown(
     }
     return {
       markdown: `${markdown.slice(0, maxChars)}\n\n[... truncated at ${maxChars} characters. This recording is long — re-read a portion with startMs/endMs (the document is sectioned every ~150s, headings are the [MM:SS] markers).]\n`,
-      sectionsReturned: sections.length,
+      sectionsReturned: countVisibleSections(markdown, maxChars),
       sectionsTotal: sections.length,
       truncated: true,
       note: "Truncated. Use startMs/endMs to read a specific span.",
@@ -119,14 +133,16 @@ export function sliceArecMarkdown(
     : "_No transcript sections fall in that range._";
   let out = `${header}\n\n${body}\n`;
   let truncated = false;
+  let sectionsReturned = kept.length;
   if (out.length > maxChars) {
+    sectionsReturned = countVisibleSections(out, maxChars);
     out = `${out.slice(0, maxChars)}\n\n[... truncated at ${maxChars} characters. Narrow the range.]\n`;
     truncated = true;
   }
 
   return {
     markdown: out,
-    sectionsReturned: kept.length,
+    sectionsReturned,
     sectionsTotal: sections.length,
     truncated,
   };
