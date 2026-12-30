@@ -75,3 +75,16 @@ assert.equal(v2.events[1].response_body, '{"error":"gateway"}');
 assert.equal(v2.events[1].response_headers, undefined);
 assert.deepEqual(v2.pageMetadata, { data: '{"plan":"pro"}' });
 console.log("browser diagnostics v2 projection tests passed");
+
+// An early failure must survive when later clicks fill the limit.
+const crowded = compactBrowserDiagnostics({
+  diagnostics: {
+    events: [
+      { kind: "error", time_ms: 1 },
+      { kind: "action", time_ms: 2 },
+      { kind: "action", time_ms: 3 },
+    ],
+  },
+}, 2);
+assert.deepEqual(crowded.events.map((e) => e.time_ms), [1, 3]);
+console.log("browser diagnostics failure priority test passed");
