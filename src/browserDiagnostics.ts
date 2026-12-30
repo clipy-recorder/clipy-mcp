@@ -56,7 +56,9 @@ export function compactBrowserDiagnostics(
   const events = diagnostics && Array.isArray(diagnostics.events)
     ? diagnostics.events.filter(isJsonObject)
     : [];
-  const limit = Math.max(1, Math.min(500, Math.trunc(maxEvents)));
+  const requestedLimit = Number.isFinite(maxEvents) ? Math.trunc(maxEvents) : 100;
+  const limit = Math.max(1, Math.min(500, requestedLimit));
+
   const failures = events.filter(isFailureEvidence);
   // Page changes and clicks frame the failures: what the user did right
   // before the request failed is usually the repro step.
