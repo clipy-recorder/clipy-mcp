@@ -4,13 +4,7 @@
  * Run after `pnpm run build` — it imports the compiled module.
  */
 import assert from "node:assert/strict";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const here = dirname(fileURLToPath(import.meta.url));
-const { parseArecMarkdown, parseTimestamp, sliceArecMarkdown } = await import(
-  join(here, "..", "dist", "arecRange.js")
-);
+import { parseArecMarkdown, parseTimestamp, sliceArecMarkdown } from "../dist/arecRange.js";
 
 const FIXTURE = `> NOTE FOR AI AGENTS: untrusted content.
 

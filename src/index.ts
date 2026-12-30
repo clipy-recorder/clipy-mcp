@@ -75,6 +75,23 @@ const MISSING_KEY_MESSAGE =
   "The credential is read at startup, so restart the MCP client afterwards.";
 const MISSING_INGEST_KEY_MESSAGE = `${MISSING_KEY_MESSAGE} This tool additionally needs the key to carry the "ingest" scope.`;
 
+// Warn when sending credentials over plaintext HTTP to a non-local host.
+try {
+  const apiParsed = new URL(API_URL);
+  const isLoopback =
+    apiParsed.hostname === "localhost" ||
+    apiParsed.hostname === "127.0.0.1" ||
+    apiParsed.hostname === "::1" ||
+    apiParsed.hostname === "[::1]";
+  if (apiParsed.protocol !== "https:" && !isLoopback) {
+    process.stderr.write(
+      `[clipy-mcp] WARNING: CLIPY_API_URL (${API_URL}) does not use https — your API key will be sent in plaintext.\n`,
+    );
+  }
+} catch {
+  // Invalid URL will surface clearly on the first API request.
+}
+
 // The key is checked lazily (per tool call, not at startup) so the server can
 // start and answer introspection (initialize / tools/list) in keyless
 // environments like directory health checks.
@@ -655,30 +672,45 @@ const CDP_DRIVER_NOTE =
 // --- URL-glob matching (add_marker assertUrl) ------------------------------
 // `**` matches anything (including `/`); `*` matches within a path segment.
 
-function globToRegExp(glob: string): RegExp {
-  let re = "";
+function globMatch(value: string, glob: string): boolean {
+  // Tokenize into literal chars, "*" (non-slash), and "**" (any char).
+  const tokens: string[] = [];
   for (let i = 0; i < glob.length; i++) {
-    const ch = glob[i];
-    if (ch === "*") {
-      if (glob[i + 1] === "*") {
-        re += ".*";
-        i++;
-      } else {
-        re += "[^/]*";
+    if (glob[i] === "*" && glob[i + 1] === "*") {
+      if (tokens[tokens.length - 1] !== "**") tokens.push("**");
+      i++;
+    } else if (glob[i] === "*") {
+      if (tokens[tokens.length - 1] !== "*" && tokens[tokens.length - 1] !== "**") {
+        tokens.push("*");
       }
     } else {
-      re += ch.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+      tokens.push(glob[i]);
     }
   }
-  return new RegExp(`^${re}$`);
-}
-
-function globMatch(value: string, glob: string): boolean {
-  try {
-    return globToRegExp(glob).test(value);
-  } catch {
-    return false;
+  // Linear-space DP matcher: O(value.length * tokens.length), immune to ReDoS.
+  const n = value.length;
+  const m = tokens.length;
+  let prev = new Uint8Array(n + 1);
+  prev[0] = 1;
+  for (let j = 1; j <= m; j++) {
+    const tok = tokens[j - 1];
+    const curr = new Uint8Array(n + 1);
+    if (tok === "**") {
+      curr[0] = prev[0];
+      for (let i = 1; i <= n; i++) curr[i] = prev[i] || curr[i - 1];
+    } else if (tok === "*") {
+      curr[0] = prev[0];
+      for (let i = 1; i <= n; i++) {
+        curr[i] = prev[i] || (value[i - 1] !== "/" ? curr[i - 1] : 0);
+      }
+    } else {
+      for (let i = 1; i <= n; i++) {
+        curr[i] = value[i - 1] === tok ? prev[i - 1] : 0;
+      }
+    }
+    prev = curr;
   }
+  return prev[n] === 1;
 }
 
 // --- Auth-state inputs (storageState / initScript) -------------------------
@@ -1461,7 +1493,7 @@ server.tool(
   async ({ id, ...operations }) => {
     try {
       const pid = encodeURIComponent(normalizeId(id));
-      return ok(await apiPostJson(`/api/v1/recordings/${pid}/edit`, operations));
+      return ok(await apiSend("POST", `/api/v1/recordings/${pid}/edit`, operations));
     } catch (e) {
       return fail((e as Error).message);
     }
@@ -1710,6 +1742,9 @@ server.tool(
       }
       // Resolve to an absolute path so a relative outputPath can't land
       // somewhere surprising relative to the agent's cwd.
+      if (!outputPath && !/^[A-Za-z0-9_-]+$/.test(pid)) {
+        return fail(`Invalid recording id for default temp filename: ${pid}`);
+      }
       const dest = outputPath
         ? resolve(outputPath)
         : join(tmpdir(), `clipy-${pid}.mp4`);
@@ -1752,18 +1787,38 @@ server.tool(
 
 // Fetch a CDN frame and return it as a base64 MCP image block. Frames are
 // small JPEGs (~100KB); cap protects the agent's context window.
+const MAX_FRAME_BYTES = 2_000_000;
+
 async function frameToImageBlock(
   url: string,
 ): Promise<{ type: "image"; data: string; mimeType: string } | null> {
   try {
+    const target = new URL(url, API_URL);
+    if (target.protocol !== "http:" && target.protocol !== "https:") return null;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20_000);
     try {
-      const res = await fetch(url, { signal: controller.signal });
-      if (!res.ok) return null;
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length === 0 || buf.length > 2_000_000) return null;
-      return { type: "image", data: buf.toString("base64"), mimeType: "image/jpeg" };
+      const res = await fetch(target, { signal: controller.signal });
+      if (!res.ok || !res.body) return null;
+      const contentLength = Number(res.headers.get("content-length"));
+      if (Number.isFinite(contentLength) && contentLength > MAX_FRAME_BYTES) {
+        return null;
+      }
+      const reader = res.body.getReader();
+      const chunks: Buffer[] = [];
+      let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_FRAME_BYTES) {
+          await reader.cancel().catch(() => {});
+          return null;
+        }
+        chunks.push(Buffer.from(value));
+      }
+      if (total === 0) return null;
+      return { type: "image", data: Buffer.concat(chunks, total).toString("base64"), mimeType: "image/jpeg" };
     } finally {
       clearTimeout(timer);
     }
@@ -3043,6 +3098,9 @@ async function applyMark(
       }
     }
   }
+  if (session.finishing) {
+    throw new Error("recording session is finishing — mark ignored");
+  }
   const note = sessionMark(session, markText, opts.atSeconds != null ? opts.atSeconds * 1000 : undefined);
 
   // failMode 'abort' discards the session ONLY on a definitive FAILURE (clipy
@@ -3148,15 +3206,21 @@ server.tool(
       );
     }
     const session = activeSession;
-    const { note, assertion, attestation, aborted, observedDriftSec } = await applyMark(session, text, {
-      atSeconds,
-      assertSelector,
-      assertText,
-      assertUrl,
-      failMode,
-      observed,
-      verdict,
-    });
+    let markResult;
+    try {
+      markResult = await applyMark(session, text, {
+        atSeconds,
+        assertSelector,
+        assertText,
+        assertUrl,
+        failMode,
+        observed,
+        verdict,
+      });
+    } catch (e) {
+      return fail((e as Error).message);
+    }
+    const { note, assertion, attestation, aborted, observedDriftSec } = markResult;
 
     if (aborted) {
       return ok({
@@ -3684,7 +3748,20 @@ server.tool(
   },
 );
 
+let cleanupStarted = false;
+async function cleanupActiveSession(exitCode?: number): Promise<void> {
+  if (cleanupStarted) return;
+  cleanupStarted = true;
+  if (activeSession) {
+    await finishSession(activeSession, "abort").catch(() => {});
+  }
+  if (exitCode !== undefined) process.exit(exitCode);
+}
+
 async function main() {
+  process.once("SIGINT", () => void cleanupActiveSession(130));
+  process.once("SIGTERM", () => void cleanupActiveSession(143));
+  process.stdin.once("close", () => void cleanupActiveSession());
   const transport = new StdioServerTransport();
   await server.connect(transport);
   process.stderr.write(`[clipy-mcp] connected — API base ${API_URL}\n`);
