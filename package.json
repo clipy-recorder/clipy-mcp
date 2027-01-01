@@ -39,7 +39,7 @@
     "build": "tsc",
     "prepublishOnly": "npm run build",
     "start": "node dist/index.js",
-    "test": "npm run build && node scripts/agent-readiness.test.mjs && node scripts/arec-range.test.mjs && node scripts/browser-diagnostics.test.mjs && node scripts/library-tools.test.mjs && node scripts/watch-links.test.mjs"
+    "test": "npm run build && node scripts/agent-readiness.test.mjs && node scripts/arec-range.test.mjs && node scripts/browser-diagnostics.test.mjs && node scripts/library-tools.test.mjs && node scripts/watch-links.test.mjs && node scripts/mcp-conformance.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",
@@ -47,7 +47,9 @@
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
-    "typescript": "^5.5.0"
+    "mcp-schema-budget": "^0.1.2",
+    "typescript": "^5.5.0",
+    "vitest-mcp-conformance": "^0.1.1"
   },
   "repository": {
     "type": "git",
