@@ -1418,7 +1418,7 @@ server.tool(
     removeWords: z
       .array(
         z.object({
-          from: z.number().int().min(0),
+          from: z.number().int().min(0).describe("First word index in the range (0-based, original timeline)."),
           to: z.number().int().min(0).optional().describe("Defaults to from (one word)."),
         }),
       )
@@ -1426,7 +1426,12 @@ server.tool(
       .optional()
       .describe("Word index ranges to cut, inclusive."),
     removeRanges: z
-      .array(z.object({ startMs: z.number().int().min(0), endMs: z.number().int().min(1) }))
+      .array(
+        z.object({
+          startMs: z.number().int().min(0).describe("Range start in ms on the original timeline."),
+          endMs: z.number().int().min(1).describe("Range end in ms on the original timeline (> startMs)."),
+        }),
+      )
       .max(500)
       .optional()
       .describe("Time ranges to cut, ms on the original timeline."),
@@ -1434,7 +1439,7 @@ server.tool(
     restoreWords: z
       .array(
         z.object({
-          from: z.number().int().min(0),
+          from: z.number().int().min(0).describe("First word index in the range (0-based, original timeline)."),
           to: z.number().int().min(0).optional().describe("Defaults to from (one word)."),
         }),
       )
@@ -1442,7 +1447,12 @@ server.tool(
       .optional()
       .describe("Word index ranges to bring back, inclusive."),
     restoreRanges: z
-      .array(z.object({ startMs: z.number().int().min(0), endMs: z.number().int().min(1) }))
+      .array(
+        z.object({
+          startMs: z.number().int().min(0).describe("Range start in ms on the original timeline."),
+          endMs: z.number().int().min(1).describe("Range end in ms on the original timeline (> startMs)."),
+        }),
+      )
       .max(500)
       .optional()
       .describe("Time ranges to bring back, ms on the original timeline."),
@@ -1509,8 +1519,8 @@ server.tool(
       .enum(["none", "errors", "all"])
       .optional()
       .describe("Which requests keep headers and bodies in a filtered call (default errors)."),
-    fromMs: z.number().int().min(0).max(43_200_000).optional(),
-    toMs: z.number().int().min(0).max(43_200_000).optional(),
+    fromMs: z.number().int().min(0).max(43_200_000).optional().describe("Only events at or after this recording offset in ms."),
+    toMs: z.number().int().min(0).max(43_200_000).optional().describe("Only events at or before this recording offset in ms."),
     after: z.number().int().min(0).optional().describe("Continue from a previous page.nextAfter."),
   },
   async ({ id, maxEvents, kinds, levels, status, method, host, bodies, fromMs, toMs, after }) => {
@@ -3267,7 +3277,7 @@ server.tool(
         z.object({
           start: z.number().min(0).describe("Segment start in seconds."),
           end: z.number().min(0).describe("Segment end in seconds (>= start)."),
-          text: z.string().min(1).max(2000),
+          text: z.string().min(1).max(2000).describe("Spoken or authored text for this segment."),
         }),
       )
       .max(5000)
@@ -3530,7 +3540,7 @@ server.tool(
   "Change who can open a recording's share link: 'public' (anyone with the link), 'restricted' (only the people and domains already on its list), or 'private' (owner only). It never invites or emails anyone. Confirm with the user before making a private recording public. Needs recordings:write.",
   {
     id: recordingIdSchema,
-    mode: z.enum(["public", "restricted", "private"]),
+    mode: z.enum(["public", "restricted", "private"]).describe("Sharing mode: 'public' (anyone with link), 'restricted' (allowlist only), or 'private' (owner only)."),
   },
   { title: "Change a Clipy recording’s sharing", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   async ({ id, mode }) => {
@@ -3559,7 +3569,7 @@ server.tool(
 server.tool(
   "create_folder",
   "Create a folder. If one with that name exists it is returned instead (the response's `created` says which). Needs recordings:write.",
-  { name: z.string().min(1).max(60) },
+  { name: z.string().min(1).max(60).describe("Folder name (1–60 characters; existing folder is returned if present).") },
   { title: "Create a Clipy folder", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ name }) => {
     try {
@@ -3629,7 +3639,7 @@ server.tool(
   {
     path: z.string().describe("Absolute path of the video file."),
     name: z.string().min(1).max(200).optional().describe("Title. Defaults to the file name."),
-    description: z.string().max(5000).optional(),
+    description: z.string().max(5000).optional().describe("Optional recording description or context notes."),
     type: z.string().optional().describe("What the video is: bug, feature, demo, walkthrough, feedback, discussion or other."),
     access: z.enum(["public", "restricted", "private"]).optional().describe("Who can open the link. Omit for the account default."),
   },
