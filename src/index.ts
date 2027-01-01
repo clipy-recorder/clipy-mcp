@@ -34,6 +34,7 @@ import { z } from "zod";
 import { MAX_MARKDOWN_CHARS, sliceArecMarkdown } from "./arecRange.js";
 import { compactBrowserDiagnostics } from "./browserDiagnostics.js";
 import { waitForAgentMetadata } from "./agentReadiness.js";
+import { WATCH_LINK_TOOLS, callHostedTool, type HostedResult } from "./watchLinks.js";
 import { chmodSync, closeSync, cpSync, createWriteStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:net";
@@ -3682,6 +3683,35 @@ server.tool(
       return fail((e as Error).message);
     }
   },
+);
+
+// ---------------------------------------------------------------------------
+// Videos and X posts from a link. Answered by Clipy's hosted MCP server.
+// ---------------------------------------------------------------------------
+
+async function fromHosted(name: keyof typeof WATCH_LINK_TOOLS, args: Json): Promise<HostedResult> {
+  try {
+    if (!API_KEY) throw new Error(MISSING_KEY_MESSAGE);
+    return await callHostedTool({ apiUrl: API_URL, apiKey: API_KEY, version: SERVER_VERSION, explain: actionableApiError }, name, args);
+  } catch (e) {
+    return fail((e as Error).message);
+  }
+}
+
+server.tool(
+  "watch_video",
+  WATCH_LINK_TOOLS.watch_video.description,
+  WATCH_LINK_TOOLS.watch_video.schema,
+  { title: WATCH_LINK_TOOLS.watch_video.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  (args) => fromHosted("watch_video", args),
+);
+
+server.tool(
+  "get_video_pictures",
+  WATCH_LINK_TOOLS.get_video_pictures.description,
+  WATCH_LINK_TOOLS.get_video_pictures.schema,
+  { title: WATCH_LINK_TOOLS.get_video_pictures.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  (args) => fromHosted("get_video_pictures", args),
 );
 
 async function main() {

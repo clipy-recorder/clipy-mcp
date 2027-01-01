@@ -209,6 +209,8 @@ support@clipy.online.
 | `list_context_documents` | List the user's **context documents** — YouTube videos and local video files they imported with `clipy context import`, so agents can read them. A separate library from their own screen recordings. |
 | `get_context_document` | One context document's metadata: source, duration, tags, the server's classification (video type, whether visual evidence is needed, planned moments), and which transcript/frames exist. Not the transcript itself. |
 | `read_context_document` | Read a context document as compiled markdown — header, metadata, then the timestamped transcript with frame captions interleaved. Takes `startMs`/`endMs` so you can walk a two-hour video section by section instead of flooding your context. |
+| `watch_video` | **Watch a video, or read an X post, from its link**: YouTube, X, TikTok, Instagram or a direct video file. Returns the title, author, timestamped words and up to 6 pictures. Any public X post works, with or without a video: its full text, its photos, the post it quotes, and the whole X Article it opens as Markdown with its pictures. A long transcript or Article comes in parts (`fromSeconds`, `articleFrom`). |
+| `get_video_pictures` | What is on screen at 1 to 6 moments (`atSeconds`) of a linked video, or one `photo` of an X post or its Article as large as fits, with a full page of small text in readable parts. |
 | `update_recording` | Rename a recording or edit its description (needs `recordings:write`). |
 | `organize_recording` | File into a folder and add or remove tags (needs `recordings:write`). |
 | `set_recording_privacy` | Switch the share link between public, restricted and private. Never invites or emails anyone (needs `recordings:write`). |
@@ -219,6 +221,9 @@ support@clipy.online.
 | `upload_video` | Upload a WebM, MP4 or QuickTime `.mov` from this machine and get its share and agent-context links (needs `ingest`). |
 | `delete_recording` | **Permanently** delete a recording. `confirm` must repeat the id (needs `recordings:delete`, from `clipy login --allow-delete`). |
 | `replace_transcript` | **Replace a recording's transcript** with text you author (needs the `ingest` scope). Call `get_transcript` first and pass its `revision`; stale replacements are rejected instead of overwriting a concurrent edit. The summary regenerates automatically. Marked as agent-edited, never passed off as speech-to-text. |
+
+`watch_video` and `get_video_pictures` send the link to Clipy's server, which reads it. They
+need an account, count toward a daily limit of new links, and save nothing to your library.
 
 Read tools accept a recording's **public id** (the slug in its share URL) or the full
 `https://clipy.online/video/<id>` URL.
